@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Einstellungen</h1>
+<form method="post" action="/settings">
+<section class="card">
+  <h2>Spotify-Abgleich</h2>
+  <div class="form-grid">
+    <label>Intervall in Minuten (0 = aus)
+      <input type="number" name="sync_interval_minutes" min="0" max="10080" value="{{ s.sync_interval_minutes }}"></label>
+    <label>Format für Downloads von YouTube
+      <select name="output_format">{% for c in choices.output_format %}<option value="{{ c }}" {{ 'selected' if c == s.output_format }}>{{ c | upper }}</option>{% endfor %}</select></label>
+    <label>Warnschwelle für unsichere Treffer (0–1)
+      <input type="number" name="match_warn_threshold" min="0" max="1" step="0.05" value="{{ s.match_warn_threshold }}"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="fetch_lyrics" value="1" {{ 'checked' if s.fetch_lyrics }}> Lyrics von LRCLIB laden</label>
+  <label class="check"><input type="checkbox" name="fetch_genres" value="1" {{ 'checked' if s.fetch_genres }}> Genres von MusicBrainz laden</label>
+</section>
+
+<section class="card">
+  <h2>CD-Import</h2>
+  <div class="form-grid">
+    <label>Speicherformat
+      <select name="cd_format">
+        <option value="opus" {{ 'selected' if s.cd_format == 'opus' }}>Opus (empfohlen: klein, klingt wie die CD)</option>
+        <option value="mp3" {{ 'selected' if s.cd_format == 'mp3' }}>MP3 V0 (maximal kompatibel)</option>
+        <option value="flac" {{ 'selected' if s.cd_format == 'flac' }}>FLAC (verlustfrei, ca. 5× so groß)</option>
+      </select></label>
+    <label>Opus-Bitrate in kbit/s
+      <input type="number" name="cd_opus_bitrate" min="96" max="256" step="16" value="{{ s.cd_opus_bitrate }}"></label>
+  </div>
+  <p class="muted small">Opus mit 160–192 kbit/s gilt in Blindtests als nicht von der CD unterscheidbar (≈ 1,4 MB pro Minute statt ≈ 6 MB bei FLAC).</p>
+</section>
+
+<section class="card">
+  <h2>Navidrome</h2>
+  {% if navidrome %}
+    <p>Verbunden mit <code>{{ navidrome_url }}</code> (Zugangsdaten aus der .env).</p>
+  {% else %}
+    <p class="muted">Nicht konfiguriert: NAVIDROME_URL / NAVIDROME_USER / NAVIDROME_PASS in der .env setzen.</p>
+  {% endif %}
+  <label class="check"><input type="checkbox" name="auto_star_liked" value="1" {{ 'checked' if s.auto_star_liked }}> Neue Liked Songs in Navidrome favorisieren (in Spotify-Reihenfolge)</label>
+  <label class="check"><input type="checkbox" name="navidrome_rescan" value="1" {{ 'checked' if s.navidrome_rescan }}> Nach Änderungen einen Navidrome-Scan anstoßen</label>
+</section>
+<div class="actions"><button type="submit" class="primary">Speichern</button></div>
+</form>
+
+{% if navidrome %}
+<form method="post" action="/settings/navidrome-test" class="actions"><button type="submit">Navidrome-Verbindung testen</button></form>
+{% endif %}
+
+<section class="card">
+  <h2>Zugang zur Weboberfläche</h2>
+  <form method="post" action="/settings/password" class="form-grid">
+    <label>Benutzername <input name="username" value="{{ username }}" required minlength="2" autocomplete="username"></label>
+    <label>Aktuelles Passwort <input type="password" name="current" required autocomplete="current-password"></label>
+    <label>Neues Passwort <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Neues Passwort wiederholen <input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+    <div><button type="submit">Zugangsdaten ändern</button></div>
+  </form>
+</section>
+
+<section class="card muted small">
+  <h3>Pfade</h3>
+  <p>Musikbibliothek: <code>{{ music_dir }}</code><br>Daten (Datenbank, Spotify-Token, Uploads): <code>{{ data_dir }}</code></p>
+</section>
+{% endblock %}

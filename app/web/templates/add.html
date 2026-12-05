@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Hinzufügen</h1>
+<section class="card">
+  <form method="post" action="/add" class="stack">
+    <label>Spotify-Links (einer pro Zeile)
+      <textarea name="links" rows="8" placeholder="https://open.spotify.com/album/...&#10;https://open.spotify.com/playlist/...&#10;https://open.spotify.com/track/...&#10;Liked Songs" required></textarea>
+    </label>
+    <label class="check"><input type="checkbox" name="subscribe" value="1" checked>
+      Playlists und „Liked Songs“ abonnieren (werden dann im eingestellten Intervall automatisch abgeglichen)</label>
+    <div><button type="submit" class="primary">Herunterladen</button></div>
+  </form>
+</section>
+<section class="card muted small">
+  <h3>Was geht?</h3>
+  <ul>
+    <li><strong>Songs, Alben, Playlists:</strong> Link aus der Spotify-App („Teilen → Link kopieren“) oder <code>spotify:…</code>-URI.</li>
+    <li><strong>Liked Songs:</strong> einfach <code>Liked Songs</code> eintragen. Neue Lieblingssongs werden in Navidrome automatisch favorisiert.</li>
+    <li><strong>Playlists:</strong> Spotify gibt seit 2026 nur noch Playlists heraus, die dir gehören oder bei denen du mitarbeitest.
+      Fremde Playlists vorher in eine eigene kopieren.</li>
+    <li>Cover, Tags, Genres (MusicBrainz) und Lyrics (LRCLIB) werden automatisch ergänzt.</li>
+  </ul>
+</section>
+{% endblock %}

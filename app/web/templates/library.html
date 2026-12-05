@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Bibliothek{% endblock %}
+{% block content %}
+{% set current_artist = view.rel.split('/')[0] if view.rel else '' %}
+<div class="explorer">
+  <aside class="tree card">
+    <input type="search" id="tree-filter" placeholder="Filtern…" autocomplete="off">
+    <a class="tree-root {{ 'current' if not view.rel }}" href="/library">Alle Interpreten</a>
+    <ul class="tree-list">
+    {% for artist in tree %}
+      <li data-name="{{ artist.name | lower }}">
+        <details {{ 'open' if artist.name == current_artist }}>
+          <summary><a class="{{ 'current' if view.rel == artist.rel }}" href="/library?path={{ artist.rel | urlencode }}">{{ artist.name }}</a></summary>
+          <ul>
+          {% for album in artist.albums %}
+            <li data-name="{{ album.name | lower }}"><a class="{{ 'current' if view.rel == album.rel }}" href="/library?path={{ album.rel | urlencode }}">
+              {%- if album.cd -%}
+                <span class="tree-mark {{ 'full' if album.cd == album.total else 'part' }}"
+                      title="{{ 'Komplett von CD' if album.cd == album.total else album.cd ~ ' von ' ~ album.total ~ ' Songs von CD' }}">CD</span>
+              {%- endif -%}
+              {{ album.name }}</a></li>
+          {% endfor %}
+          </ul>
+        </details>
+      </li>
+    {% endfor %}
+    </ul>
+  </aside>
+
+  <section class="pane">
+    <nav class="crumbs">
+      <a href="/library">Bibliothek</a>
+      {% for c in view.crumbs %} / <a href="/library?path={{ c.rel | urlencode }}">{{ c.name }}</a>{% endfor %}
+    </nav>
+
+    <div class="pane-header card">
+      {% if view.has_cover %}<img class="cover-large" src="/cover?path={{ view.rel | urlencode }}" alt="Cover">{% endif %}
+      <div class="grow">
+        <h1>{{ view.crumbs[-1].name if view.crumbs else 'Alle Interpreten' }}</h1>
+        {% if view.crumbs | length == 2 %}<p class="muted">{{ view.crumbs[0].name }}</p>{% endif %}
+        <p>{{ m.origin_stats(view.stats) }}
+          {% if view.files %}<span class="muted small">{{ view.files | length }} Dateien</span>{% endif %}</p>
+        {% if view.files %}
+        <div class="actions">
+          {% if view.album_spotify_id %}
+            <a class="button primary" href="/cd?album={{ view.album_spotify_id }}">Durch CD-Version ersetzen</a>
+            <a class="button" href="https://open.spotify.com/album/{{ view.album_spotify_id }}" target="_blank" rel="noopener">Auf Spotify öffnen</a>
+          {% else %}
+            <a class="button" href="/cd">CD importieren</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if view.dirs %}
+    <div class="folder-grid">
+      {% for d in view.dirs %}
+      <a class="folder card" href="/library?path={{ d.rel | urlencode }}">
+        {% if d.has_cover %}<img src="/cover?path={{ d.rel | urlencode }}" alt="" loading="lazy">
+        {% else %}<div class="folder-icon">📁</div>{% endif %}
+        <div class="folder-name">{{ d.name }}</div>
+        <div class="folder-stats">{{ m.origin_stats(d.stats) }}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if view.files %}
+    <div class="card">
+      <table class="table files">
+        <thead><tr><th></th><th>#</th><th>Titel</th><th>Quelle</th><th>Format</th><th>Größe</th><th>Lyrics</th><th></th></tr></thead>
+        <tbody>
+        {% for f in view.files %}
+          <tr class="{{ 'flagged' if f.removal_state == 'suggested' }}">
+            <td><button type="button" class="play" data-src="/media?path={{ f.rel | urlencode }}" title="Abspielen">▶</button></td>
+            <td class="muted">{% if f.disc_number and f.disc_number > 1 %}{{ f.disc_number }}-{% endif %}{{ f.track_number or '' }}</td>
+            <td>{{ f.title }}{% if f.artist %}<div class="muted small">{{ f.artist }}</div>{% endif %}
+              {% if f.removal_state == 'suggested' %}<div class="small warn-text">Nicht mehr auf Spotify – siehe <a href="/cleanup">Aufräumen</a></div>{% endif %}</td>
+            <td>{{ m.origin_badge(f.origin) }}
+              {% if f.origin == 'youtube' and f.confidence is not none and f.confidence < 0.6 %}<span class="badge warn" title="Unsicherer YouTube-Treffer">?</span>{% endif %}</td>
+            <td class="upper small">{{ f.ext }}</td>
+            <td class="small nowrap">{{ f.size | size }}</td>
+            <td>{{ '✓' if f.has_lrc else '' }}</td>
+            <td class="small nowrap">
+              {% if f.spotify_url %}<a href="{{ f.spotify_url }}" target="_blank" rel="noopener">Spotify</a>{% endif %}
+              {% if f.youtube_url %} · <a href="{{ f.youtube_url }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if not view.dirs and not view.files %}<p class="muted">Dieser Ordner ist leer.</p>{% endif %}
+  </section>
+</div>
+<div class="player hidden" id="player-bar"><audio id="player" controls preload="none"></audio></div>
+{% endblock %}

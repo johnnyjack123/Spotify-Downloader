@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Spotify</h1>
+{% if not configured %}
+  <div class="flash error">SPOTIFY_CLIENT_ID und SPOTIFY_CLIENT_SECRET fehlen in der .env. Lege auf
+    <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com</a> eine App an
+    und trage dort die Redirect-URI <code>{{ redirect_uri }}</code> ein.</div>
+{% elif logged_in %}
+  <section class="card row-between">
+    <div>Angemeldet als <strong>{{ user_name or '?' }}</strong>.</div>
+    <form method="post" action="/spotify/logout" data-confirm="Spotify-Token löschen? Danach ist eine neue Anmeldung nötig.">
+      <button type="submit" class="danger subtle">Abmelden</button></form>
+  </section>
+{% else %}
+  <section class="card">
+    <h2>Anmelden</h2>
+    <ol class="steps">
+      <li><a class="button primary" href="{{ authorize_url }}" target="_blank" rel="noopener">Bei Spotify anmelden</a>
+        (öffnet sich in einem neuen Tab).</li>
+      <li>Nach der Anmeldung leitet Spotify auf <code>{{ redirect_uri }}?code=…</code> weiter. Die Seite lädt nicht, das ist normal:
+        Spotify erlaubt als Rücksprung nur HTTPS oder 127.0.0.1.</li>
+      <li>Kopiere die <strong>komplette Adresse</strong> aus der Adresszeile dieses Tabs und füge sie hier ein:</li>
+    </ol>
+    <form method="post" action="/spotify" class="inline-form">
+      <input name="redirected_url" placeholder="{{ redirect_uri }}?code=…" required>
+      <button type="submit" class="primary">Anmeldung abschließen</button>
+    </form>
+  </section>
+{% endif %}
+<p class="muted small">Tipp: Die Datei <code>.spotify_cache</code> der alten Kommandozeilen-Version kann in den Datenordner kopiert werden, dann entfällt die Anmeldung.</p>
+{% endblock %}

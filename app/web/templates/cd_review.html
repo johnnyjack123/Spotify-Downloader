@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}CD-Import prüfen{% endblock %}
+{% set REASONS = {'barcode': 'Barcode', 'isrc': 'ISRC', 'search': 'Suche', 'manual': 'manuell gewählt'} %}
+{% set ORIGINS = {'cd': 'CD', 'youtube': 'YouTube'} %}
+{% block content %}
+{% set album = a.album %}
+{% set lib = a.library %}
+<h1>CD-Import prüfen</h1>
+
+{% if a.spotify_error %}<div class="flash error">Spotify nicht verfügbar: {{ a.spotify_error }} – Import nur mit CD-Tags möglich.
+  {% if 'Log in' in a.spotify_error or 'logged' in a.spotify_error %}<a href="/spotify">Bei Spotify anmelden</a>{% endif %}</div>{% endif %}
+{% for w in a.warnings %}<div class="flash error">{{ w }}</div>{% endfor %}
+
+<div class="two-col">
+  <section class="card">
+    <h2>Vom Rip (Tags)</h2>
+    <dl class="facts">
+      <dt>Album</dt><dd>{{ a.cd.album or '–' }}</dd>
+      <dt>Interpret</dt><dd>{{ a.cd.artist or '–' }}</dd>
+      <dt>Jahr</dt><dd>{{ a.cd.release_date or '–' }}</dd>
+      <dt>Songs</dt><dd>{{ a.cd.track_count }}{% if a.cd.disc_count > 1 %} auf {{ a.cd.disc_count }} CDs{% endif %}</dd>
+      <dt>Barcode</dt><dd>{{ a.cd.barcode or '–' }}</dd>
+      <dt>ISRCs</dt><dd>{{ a.files | selectattr('isrc') | list | length }} von {{ a.files | length }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Spotify-Album</h2>
+    {% if album %}
+      <div class="album-pick">
+        {% if album.image %}<img class="cover-large" src="{{ album.image }}" alt="Cover">{% endif %}
+        <div>
+          <strong>{{ album.name }}</strong><br>{{ album.artists }}<br>
+          <span class="muted">{{ album.release_date[:4] }} · {{ album.total_tracks }} Songs</span><br>
+          <a href="{{ album.url }}" target="_blank" rel="noopener" class="small">Auf Spotify öffnen</a>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">Kein Spotify-Album gewählt: Titel, Tags und Cover werden aus dem Rip übernommen.</p>
+    {% endif %}
+    <form method="post" action="/cd/{{ rec.id }}/album" class="stack compact">
+      {% if a.candidates %}
+      <label>Anderes Album aus den Treffern
+        <select name="album" onchange="this.form.submit()">
+          {% for c in a.candidates %}
+            <option value="{{ c.id }}" {{ 'selected' if album and c.id == album.id }}>{{ c.artists }} – {{ c.name }}
+              ({{ c.release_date[:4] }}, {{ c.total_tracks }} Songs, {{ REASONS.get(c.reason, c.reason) }})</option>
+          {% endfor %}
+          <option value="none" {{ 'selected' if not album }}>— Ohne Spotify importieren —</option>
+        </select>
+      </label>
+      {% endif %}
+    </form>
+    <form method="post" action="/cd/{{ rec.id }}/album" class="inline-form">
+      <input name="album" placeholder="oder Spotify-Album-Link einfügen" required>
+      <button type="submit">Übernehmen</button>
+    </form>
+    {% if not a.candidates and album is none and not a.spotify_error %}
+      <p class="small muted">Kein passendes Album auf Spotify gefunden.</p>
+    {% endif %}
+  </section>
+</div>
+
+<form method="post" action="/cd/{{ rec.id }}/apply" id="mapping-form">
+<section class="card">
+  <div class="row-between">
+    <h2>Zuordnung</h2>
+    <span class="muted small">Ziel: {{ 'Opus %d kbit/s' % bitrate if cd_format == 'opus' else ('MP3 V0' if cd_format == 'mp3' else 'FLAC') }} ·
+      Cover: {{ {'spotify': 'von Spotify', 'upload': 'aus dem Upload', 'embedded': 'aus den Dateien', 'coverartarchive': 'Cover Art Archive'}.get(a.cover_source, 'keins gefunden') }}
+      {% if a.cover_source in ('upload', 'embedded') %}<img class="thumb inline" src="/cd/{{ rec.id }}/localcover" alt="">{% endif %}</span>
+  </div>
+  <table class="table mapping">
+    <thead><tr><th>Datei (CD)</th><th>Länge</th><th>Spotify-Song</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for f in a.files %}
+      {% set mp = a.mapping[loop.index0] %}
+      {% set selected = mp.spotify_id or 'bonus' %}
+      <tr>
+        <td><strong>{% if f.disc_number > 1 %}{{ f.disc_number }}-{% endif %}{{ f.track_number or '?' }}</strong> {{ f.title }}
+          <div class="muted small">{{ f.name }}</div></td>
+        <td class="small nowrap">{{ f.duration_s | duration }}</td>
+        <td>
+          <select name="map_{{ loop.index0 }}" class="map-select" data-confidence="{{ mp.confidence }}" data-via="{{ mp.via or '' }}">
+            {% for s in a.spotify_tracks %}
+              <option value="{{ s.spotify_id }}" {{ 'selected' if s.spotify_id == selected }}>
+                {{ s.disc_number }}-{{ '%02d' % s.track_number }} · {{ s.title }} ({{ s.duration_s | duration }})</option>
+            {% endfor %}
+            <option value="bonus" {{ 'selected' if selected == 'bonus' }}>{{ '— Bonus-Track (ohne Spotify-Gegenstück) —' if album else '— Mit CD-Tags importieren —' }}</option>
+            <option value="skip">— Nicht importieren —</option>
+          </select>
+          {% if mp.spotify_id %}
+            <span class="badge {{ 'cd' if mp.confidence >= 0.8 else 'warn' }}" title="Zuordnung über {{ {'isrc': 'ISRC', 'position': 'Position und Länge', 'title': 'Titel und Länge'}.get(mp.via, mp.via) }}">{{ (mp.confidence * 100) | round | int }}%</span>
+          {% endif %}
+        </td>
+        <td class="map-status small"></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <script type="application/json" id="cd-existing">{{ lib.existing | tojson }}</script>
+</section>
+
+{% if lib.remaining or lib.elsewhere %}
+<section class="card">
+  {% if lib.remaining %}
+    <h3>Bleibt unverändert im Album-Ordner</h3>
+    <ul class="small">{% for r in lib.remaining %}<li>{{ r.file_path.split('/')[-1] }} ({{ ORIGINS.get(r.origin, r.origin) }})</li>{% endfor %}</ul>
+  {% endif %}
+  {% if lib.elsewhere %}
+    <h3>Diese Songs liegen zusätzlich in anderen Alben (z. B. als Single)</h3>
+    <ul class="small">
+    {% for sid, rows in lib.elsewhere.items() %}{% for r in rows %}
+      <li>{{ r.file_path }} ({{ ORIGINS.get(r.origin, r.origin) }})</li>
+    {% endfor %}{% endfor %}
+    </ul>
+    <p class="muted small">Diese Dateien werden nicht angefasst.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="actions sticky-actions">
+  <button type="submit" class="primary">Import starten</button>
+  <a class="button" href="/cd">Später</a>
+</div>
+</form>
+{% endblock %}

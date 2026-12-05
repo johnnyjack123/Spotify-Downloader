@@ -1,0 +1,44 @@
+{% macro origin_badge(origin) -%}
+  {%- if origin == 'cd' -%}<span class="badge cd" title="Von CD importiert">CD</span>
+  {%- elif origin == 'youtube' -%}<span class="badge yt" title="Über Spotify-Abgleich von YouTube Music geladen">YouTube</span>
+  {%- else -%}<span class="badge unknown" title="Nicht von dieser App verwaltet">Fremd</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro origin_stats(stats) -%}
+  {%- if stats.get('cd') %}<span class="badge cd">CD {{ stats['cd'] }}</span>{% endif -%}
+  {%- if stats.get('youtube') %}<span class="badge yt">YT {{ stats['youtube'] }}</span>{% endif -%}
+{%- endmacro %}
+
+{% set JOB_KINDS = {'sync_source': 'Abgleich', 'sync_all': 'Alle Abos', 'retry_track': 'Neu laden', 'cd_import': 'CD-Import'} %}
+{% set JOB_STATUS = {'queued': 'Wartet', 'running': 'Läuft', 'done': 'Fertig', 'failed': 'Fehler',
+                     'cancelled': 'Abgebrochen', 'interrupted': 'Unterbrochen'} %}
+{% set SUMMARY_LABELS = {'new': 'neu', 'skipped': 'vorhanden', 'failed': 'fehlgeschlagen', 'invalid': 'ungültig',
+                         'backfilled': 'Metadaten ergänzt', 'moved': 'neu einsortiert', 'overridden': 'per Override',
+                         'starred': 'favorisiert', 'removal_suggested': 'zum Löschen vorgeschlagen',
+                         'imported': 'importiert', 'replaced': 'YouTube ersetzt', 'replaced_cd': 'CD ersetzt',
+                         'bonus': 'ohne Spotify'} %}
+{% set ISSUE_LABELS = {'DOWNLOAD': 'Download fehlgeschlagen', 'MATCH_UNCERTAIN': 'Unsicherer Treffer',
+                       'LYRICS': 'Lyrics', 'INVALID_METADATA': 'Ungültige Metadaten', 'ERROR': 'Fehler',
+                       'BACKFILL_SKIPPED': 'Metadaten'} %}
+
+{% macro job_kind(kind) -%}{{ JOB_KINDS.get(kind, kind) }}{%- endmacro %}
+
+{% macro job_status(status) -%}
+  <span class="status {{ status }}">{{ JOB_STATUS.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro summary(data) -%}
+  {%- if data -%}
+    {%- if data.get('error') -%}<span class="error-text">{{ data['error'] }}</span>
+    {%- else -%}
+      {%- set parts = [] -%}
+      {%- for key, label in SUMMARY_LABELS.items() -%}
+        {%- if data.get(key) %}{% set _ = parts.append(label ~ ' ' ~ data[key]) %}{% endif -%}
+      {%- endfor -%}
+      {{ parts | join(' · ') if parts else 'keine Änderungen' }}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro issue_label(category) -%}{{ ISSUE_LABELS.get(category, category) }}{%- endmacro %}

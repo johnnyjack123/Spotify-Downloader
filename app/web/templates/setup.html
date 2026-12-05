@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Einrichtung{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>♪ Ersteinrichtung</h1>
+  <p class="muted">Lege den Benutzer für die Weboberfläche an. Das Passwort wird nur als Hash gespeichert und
+    kann später unter Einstellungen geändert werden.</p>
+  <form method="post" action="/setup" class="stack">
+    <label>Benutzername <input name="username" autocomplete="username" required minlength="2" autofocus></label>
+    <label>Passwort (mind. 8 Zeichen) <input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+    <label>Passwort wiederholen <input name="password2" type="password" autocomplete="new-password" required minlength="8"></label>
+    <button type="submit" class="primary">Benutzer anlegen</button>
+  </form>
+</div>
+{% endblock %}
