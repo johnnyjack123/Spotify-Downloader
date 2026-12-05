@@ -1,0 +1,20 @@
+services:
+  spotify-downloader:
+    # Built for arm64 (Raspberry Pi 4/5) by .github/workflows/docker.yml.
+    image: ghcr.io/johnnyjack123/spotify-downloader:latest
+    container_name: spotify-downloader
+    restart: unless-stopped
+    # Files in the music folder should belong to the same user as Navidrome/your SMB share.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "${WEB_PORT:-8484}:8484"
+    env_file: .env
+    environment:
+      # Fixed container paths; these override MUSIC_DIR/OUTPUT_DIR values from .env.
+      MUSIC_DIR: /music
+      DATA_DIR: /data
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      # MUSIC_HOST_DIR: the folder Navidrome reads, e.g. /home/pi/music
+      - ${MUSIC_HOST_DIR:-./music_library}:/music
+      - ./data:/data
