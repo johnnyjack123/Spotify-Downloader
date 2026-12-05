@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% set KINDS = {'liked': 'Liked Songs', 'playlist': 'Playlist', 'album': 'Album', 'track': 'Song'} %}
+{% block content %}
+<h1>Abos &amp; Quellen</h1>
+<p class="muted">Abonnierte Quellen werden {% if interval %}alle {{ interval }} Minuten{% else %}(Intervall derzeit deaktiviert){% endif %}
+  mit Spotify abgeglichen. Alben und einzelne Songs werden einmalig geladen. Entfernen einer Quelle löscht keine Dateien.</p>
+
+{% if not has_liked %}
+<section class="card row-between">
+  <div><strong>Liked Songs</strong> sind noch nicht abonniert.</div>
+  <form method="post" action="/sources/add">
+    <input type="hidden" name="kind" value="liked"><input type="hidden" name="spotify_id" value="liked">
+    <input type="hidden" name="subscribe" value="1">
+    <button type="submit" class="primary">Liked Songs abonnieren</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  {% if sources %}
+  <table class="table">
+    <thead><tr><th></th><th>Name</th><th>Art</th><th>Songs</th><th>Abo</th><th>Letzter Abgleich</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sources %}
+      <tr>
+        <td class="thumb-cell">{% if s.image_url %}<img class="thumb" src="{{ s.image_url }}" alt="" loading="lazy">{% endif %}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ KINDS.get(s.kind, s.kind) }}</td>
+        <td>{{ s.track_count }}</td>
+        <td>
+          <form method="post" action="/sources/{{ s.id }}/toggle">
+            <button type="submit" class="toggle {{ 'on' if s.subscribed }}" title="Abo umschalten">{{ 'an' if s.subscribed else 'aus' }}</button>
+          </form>
+        </td>
+        <td class="small">{{ s.last_synced_at | dt }}<br><span class="muted">{{ m.summary(s.last_status | fromjson) }}</span></td>
+        <td class="actions">
+          <form method="post" action="/sources/{{ s.id }}/sync"><button type="submit">Abgleichen</button></form>
+          <form method="post" action="/sources/{{ s.id }}/delete" data-confirm="Quelle „{{ s.name }}“ entfernen? Dateien bleiben erhalten.">
+            <button type="submit" class="danger subtle">Entfernen</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">Noch keine Quellen. Füge Links unter <a href="/add">Hinzufügen</a> hinzu oder wähle unten eine Playlist.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="row-between">
+    <h2>Meine Spotify-Playlists</h2>
+    <button type="button" id="load-playlists">Laden</button>
+  </div>
+  <div id="playlists" class="muted small">Klicke auf „Laden“, um deine Playlists von Spotify abzurufen.</div>
+</section>
+{% endblock %}

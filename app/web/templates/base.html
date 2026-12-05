@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Musikbibliothek{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%AA%3C/text%3E%3C/svg%3E">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if user %}
+<aside class="sidebar">
+  <a class="brand" href="/">♪ Musikbibliothek</a>
+  <nav>
+    <a href="/" class="{{ 'active' if active == 'dashboard' }}">Übersicht</a>
+    <a href="/add" class="{{ 'active' if active == 'add' }}">Hinzufügen</a>
+    <a href="/sources" class="{{ 'active' if active == 'sources' }}">Abos &amp; Quellen</a>
+    <a href="/library" class="{{ 'active' if active == 'library' }}">Bibliothek</a>
+    <a href="/cd" class="{{ 'active' if active == 'cd' }}">CD-Import{% if nav.imports %} <span class="pill">{{ nav.imports }}</span>{% endif %}</a>
+    <a href="/issues" class="{{ 'active' if active == 'issues' }}">Probleme{% if nav.issues %} <span class="pill warn">{{ nav.issues }}</span>{% endif %}</a>
+    <a href="/cleanup" class="{{ 'active' if active == 'cleanup' }}">Aufräumen{% if nav.cleanup %} <span class="pill warn">{{ nav.cleanup }}</span>{% endif %}</a>
+    <a href="/settings" class="{{ 'active' if active == 'settings' }}">Einstellungen</a>
+    <a href="/spotify" class="{{ 'active' if active == 'spotify' }}">Spotify</a>
+  </nav>
+  <a class="job-indicator {{ 'hidden' if not current_job }}" id="job-indicator" href="{{ '/jobs/%d' % current_job.id if current_job else '/' }}">
+    <span class="spinner"></span>
+    <span class="job-indicator-text">{{ current_job.title if current_job else '' }}</span>
+    <span class="progress"><span class="bar" style="width: 0%"></span></span>
+  </a>
+  <form method="post" action="/logout" class="logout">
+    <button class="linklike" type="submit">Abmelden ({{ user }})</button>
+  </form>
+</aside>
+{% endif %}
+<main class="{{ 'with-sidebar' if user else 'centered' }}">
+  {% for m in messages %}<div class="flash {{ m.kind }}">{{ m.message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}CD-Import{% endblock %}
+{% block content %}
+<h1>CD-Import</h1>
+
+<section class="card">
+  <h2>Album hochladen</h2>
+  <p class="muted">Ziehe den Ordner mit dem gerippten Album hierher (am besten FLAC). Der Server sucht das Album auf Spotify,
+    zeigt dir die Zuordnung zur Kontrolle und speichert es dann als
+    <strong>{{ 'Opus %d kbit/s' % bitrate if cd_format == 'opus' else ('MP3 V0' if cd_format == 'mp3' else 'FLAC') }}</strong>
+    (änderbar in den <a href="/settings">Einstellungen</a>).</p>
+  {% if forced_album %}
+    <div class="flash ok">Das Album wird direkt mit dem Spotify-Album <code>{{ forced_album }}</code> abgeglichen,
+      das du in der Bibliothek ausgewählt hast.</div>
+  {% endif %}
+  <div class="dropzone" id="dropzone" data-forced-album="{{ forced_album }}">
+    <div class="dropzone-text">
+      <strong>Album-Ordner hierher ziehen</strong><br>
+      <span class="muted">oder</span>
+      <label class="button">Ordner wählen<input type="file" id="folder-input" webkitdirectory directory multiple hidden></label>
+      <label class="button">Dateien wählen<input type="file" id="file-input" multiple accept="audio/*,.flac,.wav,.m4a,.ape,.wv,.jpg,.jpeg,.png" hidden></label>
+    </div>
+    <div class="upload-progress hidden">
+      <div class="upload-label"></div>
+      <div class="progress big"><span class="bar"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Offene Importe</h2>
+  {% if imports %}
+  <table class="table">
+    <thead><tr><th>Album</th><th>Status</th><th>Hochgeladen</th><th></th></tr></thead>
+    <tbody>
+    {% for i in imports %}
+      <tr>
+        <td>{{ i.label or i.id }}</td>
+        <td>{{ {'uploading': 'Upload unvollständig', 'ready': 'Bereit zur Prüfung', 'queued': 'Wird importiert',
+                'failed': 'Fehlgeschlagen'}.get(i.status, i.status) }}</td>
+        <td class="small">{{ i.created_at | dt }}</td>
+        <td class="actions">
+          {% if i.status in ('ready', 'failed') %}<a class="button primary" href="/cd/{{ i.id }}">Prüfen</a>{% endif %}
+          {% if i.job_id %}<a class="button" href="/jobs/{{ i.job_id }}">Protokoll</a>{% endif %}
+          {% if i.status != 'queued' %}
+          <form method="post" action="/cd/{{ i.id }}/delete" data-confirm="Import verwerfen und hochgeladene Dateien löschen?">
+            <button type="submit" class="danger subtle">Verwerfen</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">Keine offenen Importe.</p>
+  {% endif %}
+</section>
+
+<section class="card muted small">
+  <h3>Tipps zum Rippen</h3>
+  <ul>
+    <li><strong>dBpoweramp CD Ripper</strong> (kostenpflichtig) oder kostenlos <strong>CUERipper</strong> + <strong>MusicBrainz Picard</strong>, immer als FLAC.</li>
+    <li>Am besten mit Barcode/ISRC in den Tags (Picard schreibt beides), dann klappt die Zuordnung zu Spotify vollautomatisch.
+      Sonst wird über Interpret, Album, Tracknummer und Länge gesucht.</li>
+    <li>Gibt es das Album nicht auf Spotify, werden die Tags und das Cover aus dem Rip übernommen (oder das Cover aus dem Cover Art Archive).</li>
+  </ul>
+</section>
+{% endblock %}

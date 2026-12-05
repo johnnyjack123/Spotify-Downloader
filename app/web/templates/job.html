@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block content %}
+<div class="row-between">
+  <h1>{{ m.job_kind(job.kind) }}: {{ job.title }}</h1>
+  {% if job.status in ('queued', 'running') %}
+  <form method="post" action="/jobs/{{ job.id }}/cancel"><button type="submit" class="danger">Abbrechen</button></form>
+  {% endif %}
+</div>
+
+<section class="card" data-poll-job="{{ job.id }}" data-status="{{ job.status }}">
+  <p>Status: <span class="job-status">{{ m.job_status(job.status) }}</span>
+    <span class="muted small">gestartet {{ job.started_at | dt }}{% if job.finished_at %}, beendet {{ job.finished_at | dt }}{% endif %}</span></p>
+  <div class="progress big"><span class="bar" style="width: {{ (100 * job.progress / job.total) | round | int if job.total else 0 }}%"></span></div>
+  <p class="muted job-note">{{ job.progress }} / {{ job.total }} {{ job.note }}</p>
+  {% if job.summary %}<p class="job-summary">{{ m.summary(job.summary) }}</p>{% endif %}
+  <pre class="log tall job-log">{{ job.log | join('\n') }}</pre>
+</section>
+{% if job.kind == 'cd_import' and job.status == 'done' %}
+  <p><a class="button" href="/library">Zur Bibliothek</a> <a class="button" href="/cd">Nächste CD importieren</a></p>
+{% endif %}
+{% endblock %}

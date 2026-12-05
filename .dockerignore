@@ -1,0 +1,9 @@
+.git
+.env
+**/.env
+.spotify_cache
+venv
+data
+music_library
+**/__pycache__
+*.pyc

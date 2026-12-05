@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block content %}
+<h1>Übersicht</h1>
+
+{% if not spotify_configured %}
+  <div class="flash error">SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET fehlen in der .env, der Spotify-Abgleich ist deaktiviert.</div>
+{% elif not spotify_ok %}
+  <div class="flash error">Nicht bei Spotify angemeldet. <a href="/spotify">Jetzt anmelden</a></div>
+{% endif %}
+
+<div class="tiles">
+  <div class="tile"><div class="tile-value">{{ total_tracks }}</div><div class="tile-label">Songs in der Bibliothek</div></div>
+  <div class="tile"><div class="tile-value">{{ origin_counts.get('cd', 0) }}</div><div class="tile-label">davon von CD</div></div>
+  <div class="tile"><div class="tile-value">{{ origin_counts.get('youtube', 0) }}</div><div class="tile-label">davon von YouTube</div></div>
+  <div class="tile"><div class="tile-value">{{ subscriptions }}</div><div class="tile-label">Abos</div></div>
+</div>
+
+<section class="card">
+  <div class="row-between">
+    <div>
+      <h2>Automatischer Abgleich</h2>
+      {% if interval %}
+        <p>Alle {{ interval }} Minuten. Nächster Lauf: <strong>{{ next_run.isoformat() | dt if next_run else '–' }}</strong></p>
+      {% else %}
+        <p class="muted">Deaktiviert (Intervall 0 in den <a href="/settings">Einstellungen</a>).</p>
+      {% endif %}
+    </div>
+    <form method="post" action="/sync-all"><button class="primary" type="submit">Alle Abos jetzt abgleichen</button></form>
+  </div>
+</section>
+
+<section class="card" id="live-job" data-poll-live>
+  <h2>Aktueller Auftrag</h2>
+  <div class="live-empty muted">Gerade läuft nichts.</div>
+  <div class="live-body hidden">
+    <div class="row-between"><strong class="live-title"></strong><a class="live-link" href="#">Details</a></div>
+    <div class="progress big"><span class="bar"></span></div>
+    <div class="muted live-note"></div>
+    <pre class="log live-log"></pre>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Letzte Aufträge</h2>
+  {% if jobs %}
+  <table class="table">
+    <thead><tr><th>Art</th><th>Name</th><th>Status</th><th>Ergebnis</th><th>Zeit</th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+      <tr>
+        <td>{{ m.job_kind(j.kind) }}</td>
+        <td><a href="/jobs/{{ j.id }}">{{ j.title }}</a></td>
+        <td>{{ m.job_status(j.status) }}</td>
+        <td class="small">{{ m.summary(j.summary | fromjson) }}</td>
+        <td class="small nowrap">{{ (j.finished_at or j.started_at or j.created_at) | dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">Noch keine Aufträge. Füge unter <a href="/add">Hinzufügen</a> Spotify-Links hinzu.</p>
+  {% endif %}
+</section>
+{% endblock %}

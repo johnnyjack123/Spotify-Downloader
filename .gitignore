@@ -3,3 +3,7 @@ failed_downloads.log
 venv
 .env
 .spotify_cache
+data/
+music_library/
+__pycache__/
+*.pyc

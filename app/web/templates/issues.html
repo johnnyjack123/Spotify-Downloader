@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block content %}
+<h1>Probleme</h1>
+<nav class="tabs">
+  <a href="/issues" class="{{ 'active' if not category }}">Wichtige</a>
+  {% for cat, n in counts.items() | sort %}
+    <a href="/issues?category={{ cat }}" class="{{ 'active' if category == cat }}">{{ m.issue_label(cat) }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+
+{% if category %}
+<form method="post" action="/issues/resolve-category" class="right" data-confirm="Alle Einträge dieser Kategorie als erledigt markieren?">
+  <input type="hidden" name="category" value="{{ category }}">
+  <button type="submit" class="subtle">Alle als erledigt markieren</button>
+</form>
+{% endif %}
+
+<section class="card">
+  {% if issues %}
+  <table class="table">
+    <thead><tr><th>Song</th><th>Problem</th><th>Lösung</th></tr></thead>
+    <tbody>
+    {% for i in issues %}
+      <tr>
+        <td>
+          <strong>{{ i.title or '?' }}</strong><div class="muted small">{{ i.artist or '' }}</div>
+          {% if i.spotify_url %}<a class="small" href="{{ i.spotify_url }}" target="_blank" rel="noopener">Spotify</a>{% endif %}
+        </td>
+        <td><span class="badge warn">{{ m.issue_label(i.category) }}</span>
+          <div class="small">{{ i.detail }}</div><div class="muted small">{{ i.updated_at | dt }}</div></td>
+        <td class="actions">
+          {% if i.category in ('DOWNLOAD', 'MATCH_UNCERTAIN', 'ERROR') and i.spotify_id %}
+          <form method="post" action="/issues/{{ i.id }}/override" class="inline-form">
+            <input type="hidden" name="category" value="{{ category }}">
+            <input name="youtube_url" placeholder="YouTube-Link des richtigen Songs" value="{{ overrides.get(i.spotify_id, '') }}" required>
+            <button type="submit">Neu laden</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/issues/{{ i.id }}/resolve">
+            <input type="hidden" name="category" value="{{ category }}">
+            <button type="submit" class="subtle">Erledigt</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">Keine offenen Probleme{% if not category %} (Lyrics-Hinweise siehe eigener Reiter){% endif %}. 🎉</p>
+  {% endif %}
+</section>
+<p class="muted small">Tipp: Bei „Unsicherer Treffer“ den Song in der <a href="/library">Bibliothek</a> anhören.
+  Passt er nicht, hier den richtigen YouTube-Link eintragen; der Song wird dann ersetzt und künftig immer von diesem Link geladen.</p>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block content %}
+<h1>Aufräumen</h1>
+<p class="muted">Diese Songs wurden auf Spotify aus einem Abo entfernt und kommen in keiner anderen Quelle mehr vor.
+  Von CD importierte Songs werden nie vorgeschlagen.</p>
+
+<section class="card">
+  {% if tracks %}
+  <div class="row-between">
+    <span>{{ tracks | length }} Vorschläge</span>
+    <form method="post" action="/cleanup/delete-all" data-confirm="Alle {{ tracks | length }} vorgeschlagenen Songs endgültig löschen?">
+      <button type="submit" class="danger">Alle löschen</button>
+    </form>
+  </div>
+  <table class="table">
+    <thead><tr><th></th><th>Song</th><th>Album</th><th>Entfernt aus</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tracks %}
+      {% set note = t.removal_note | fromjson %}
+      <tr>
+        <td><button type="button" class="play" data-src="/media?path={{ t.file_path | urlencode }}" title="Abspielen">▶</button></td>
+        <td><strong>{{ t.title }}</strong><div class="muted small">{{ t.artist }}</div></td>
+        <td class="small">{{ t.album }} {{ m.origin_badge(t.origin) }}</td>
+        <td class="small">{{ note.source if note else '?' }}<div class="muted">{{ (note.date if note else none) | dt }}</div></td>
+        <td class="actions">
+          <form method="post" action="/cleanup/{{ t.spotify_id | urlencode }}/keep"><button type="submit">Behalten</button></form>
+          <form method="post" action="/cleanup/{{ t.spotify_id | urlencode }}/delete"><button type="submit" class="danger">Löschen</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">Nichts aufzuräumen.</p>
+  {% endif %}
+</section>
+<div class="player hidden" id="player-bar"><audio id="player" controls preload="none"></audio></div>
+{% endblock %}
