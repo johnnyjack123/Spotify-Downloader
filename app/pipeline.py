@@ -206,13 +206,15 @@ def _download(track: dict, previous, override_url: str | None, source_label: str
     if override_url:
         url, confidence, via = override_url, 1.0, "override"
     else:
-        url, confidence = youtube.search(track)
-        via = "search"
-    if not url:
-        _issue(track, "DOWNLOAD", "No match in the YouTube Music catalog (and no override)")
-        stats.failed += 1
-        return None
-    if via == "search" and confidence < opts["match_warn_threshold"]:
+        match = youtube.find(track)
+        if match is None:
+            _issue(track, "DOWNLOAD", "This recording was not found on YouTube Music, only other songs or versions "
+                                      "at best (and no override)")
+            stats.failed += 1
+            return None
+        url, confidence, via = match.url, match.confidence, match.via
+    uncertain = confidence < opts["match_warn_threshold"]
+    if uncertain:
         _issue(track, "MATCH_UNCERTAIN", f"Confidence only {confidence:.2f}, please check: {url}")
 
     old_path = library.abs_path(previous["file_path"]) if previous is not None else None
@@ -245,7 +247,7 @@ def _download(track: dict, previous, override_url: str | None, source_label: str
         upsert_track(conn, track, rel, origin="youtube", resolved_via=via, youtube_url=url,
                      confidence=round(confidence, 3), source_label=source_label, previous=previous)
         resolve_issues(conn, track["spotify_id"],
-                       ("DOWNLOAD", "ERROR", "MATCH_UNCERTAIN") if via == "override" else ("DOWNLOAD", "ERROR"))
+                       ("DOWNLOAD", "ERROR") if uncertain else ("DOWNLOAD", "ERROR", "MATCH_UNCERTAIN"))
     stats.new += 1
     if via == "override":
         stats.overridden += 1

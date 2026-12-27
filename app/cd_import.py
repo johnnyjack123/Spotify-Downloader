@@ -17,8 +17,8 @@ from pathlib import Path
 
 from . import config, db, library, services, settings, spotify_client, tagging
 from .jobs import JobCancelled, Reporter
+from .matching import similarity
 from .pipeline import resolve_issues, upsert_track
-from .youtube import similarity
 
 log = logging.getLogger("spotify2repo")
 

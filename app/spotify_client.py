@@ -134,6 +134,7 @@ def track_dict(t: dict, added_at: str | None = None, album: dict | None = None) 
         "spotify_url": (t.get("external_urls") or {}).get("spotify") or f"https://open.spotify.com/track/{t['id']}",
         "cover_url": _image(album.get("images")),
         "duration_s": round((t.get("duration_ms") or 0) / 1000),
+        "explicit": t.get("explicit"),
         "added_at": added_at,
         "release_date": album.get("release_date") or "",
     }

@@ -12,7 +12,7 @@
 
 ## Deutsch
 
-Ein kleiner Server mit Weboberfläche (läuft in Docker, z. B. auf einem Raspberry Pi), der deine Spotify-Playlists, „Liked Songs“ und Alben als lokale Musikbibliothek spiegelt, z. B. für Navidrome. Die Audiodateien werden auf YouTube Music gesucht und mit vollständigen Metadaten, Cover, Genres und Lyrics versehen. Zusätzlich kannst du **gerippte CDs importieren**: Sie ersetzen die YouTube-Versionen, Cover und Metadaten von Spotify bleiben erhalten.
+Ein kleiner Server mit Weboberfläche (läuft in Docker, z. B. auf einem Raspberry Pi), der deine Spotify-Playlists, „Liked Songs“ und Alben als lokale Musikbibliothek spiegelt, z. B. für Navidrome. Die Audiodateien werden über die ISRC (die eindeutige ID der Aufnahme) auf YouTube Music gesucht und mit vollständigen Metadaten, Cover, Genres und Lyrics versehen. Zusätzlich kannst du **gerippte CDs importieren**: Sie ersetzen die YouTube-Versionen, Cover und Metadaten von Spotify bleiben erhalten.
 
 ### Features
 
@@ -27,6 +27,7 @@ Ein kleiner Server mit Weboberfläche (läuft in Docker, z. B. auf einem Raspber
   - übernimmt Spotify-Cover und -Metadaten, lädt Lyrics (LRCLIB) und Genres (MusicBrainz)
   - Alben, die es nicht auf Spotify gibt, werden mit den Tags und dem Cover aus dem Rip übernommen
 - **Speicherformat für CDs** wählbar: Opus 192 kbit/s (Standard, ≈ 1/5 von FLAC, klanglich praktisch nicht unterscheidbar), MP3 V0 oder FLAC
+- **Genaue Zuordnung:** Suche per ISRC, sonst über Titel, Interpret, Länge und Album. Andere Versionen (Live, Remix, Cover, Karaoke …) werden abgelehnt und als Problem gemeldet statt falsch geladen
 - **Probleme-Seite:** unsichere oder fehlgeschlagene YouTube-Treffer per Link korrigieren
 - **Aufräumen:** Songs, die auf Spotify aus einem Abo entfernt wurden, werden zum Löschen vorgeschlagen (nie automatisch; CD-Songs nie)
 - **Navidrome:** neue Liked Songs werden in Spotify-Reihenfolge favorisiert, nach Änderungen wird ein Scan angestoßen
@@ -105,7 +106,7 @@ docker compose exec spotify-downloader python main.py --sync-all
 
 ## English
 
-A small server with a web UI (runs in Docker, e.g. on a Raspberry Pi) that mirrors your Spotify playlists, Liked Songs and albums into a local music library, for example for Navidrome. Audio is matched on YouTube Music and tagged with full metadata, cover art, genres and lyrics. You can also **import ripped CDs**: they replace the YouTube versions while keeping Spotify's cover and metadata.
+A small server with a web UI (runs in Docker, e.g. on a Raspberry Pi) that mirrors your Spotify playlists, Liked Songs and albums into a local music library, for example for Navidrome. Audio is matched on YouTube Music by ISRC (the unique ID of a recording) and tagged with full metadata, cover art, genres and lyrics. You can also **import ripped CDs**: they replace the YouTube versions while keeping Spotify's cover and metadata.
 
 ### Features
 
@@ -120,6 +121,7 @@ A small server with a web UI (runs in Docker, e.g. on a Raspberry Pi) that mirro
   - keeps Spotify's cover and metadata, fetches lyrics (LRCLIB) and genres (MusicBrainz)
   - albums missing on Spotify are imported with the rip's tags and cover
 - **CD storage format:** Opus 192 kbit/s (default, about 1/5 of FLAC and practically transparent), MP3 V0 or FLAC
+- **Accurate matching:** lookup by ISRC, otherwise by title, artist, duration and album. Other versions (live, remix, cover, karaoke, ...) are rejected and reported as an issue instead of being downloaded
 - **Issues page:** fix uncertain or failed YouTube matches with a link
 - **Cleanup:** tracks removed from a subscribed source on Spotify are offered for deletion (never automatic, never CD tracks)
 - **Navidrome:** new Liked Songs are starred in Spotify order, and a scan is triggered after changes
