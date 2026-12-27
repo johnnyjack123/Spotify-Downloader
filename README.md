@@ -45,8 +45,9 @@ Das Image wird per GitHub Actions gebaut und liegt unter `ghcr.io/johnnyjack123/
 ```bash
 mkdir spotify-downloader && cd spotify-downloader
 curl -O https://raw.githubusercontent.com/johnnyjack123/Spotify-Downloader/main/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/johnnyjack123/Spotify-Downloader/main/.env.example
 mkdir data                      # vorher anlegen, damit der Ordner deinem Benutzer gehört
-nano .env                       # siehe Tabelle unten
+nano .env                       # ausfüllen, siehe Tabelle unten
 docker compose up -d
 ```
 
@@ -56,8 +57,8 @@ Danach `http://<IP-des-Pi>:8484` öffnen, den Benutzer für die Weboberfläche a
 |---|---|
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Zugangsdaten deiner Spotify-App |
 | `SPOTIFY_REDIRECT_URI` | *(optional)* Standard `http://127.0.0.1:8080/callback`, muss mit der Spotify-App übereinstimmen |
-| `MUSIC_HOST_DIR` | Musikordner auf dem Host, also der Ordner, den auch Navidrome liest |
-| `NAVIDROME_URL` / `NAVIDROME_USER` / `NAVIDROME_PASS` | *(optional)* für Favoriten und automatischen Scan |
+| `OUTPUT_DIR` | Musikordner auf dem Pi, also der Ordner, den auch Navidrome liest (wie bei der alten Kommandozeilen-Version) |
+| `NAVIDROME_URL` / `NAVIDROME_USER` / `NAVIDROME_PASS` | *(optional)* für Favoriten und automatischen Scan. Die URL muss aus dem Container erreichbar sein, also die IP des Pi statt `localhost` |
 | `PUID` / `PGID` | *(optional)* Benutzer-/Gruppen-ID für die erzeugten Dateien, Standard `1000` |
 | `WEB_PORT` | *(optional)* Port der Weboberfläche, Standard `8484` |
 | `TZ` | *(optional)* Zeitzone, Standard `Europe/Berlin` |
@@ -133,8 +134,9 @@ The image is built by GitHub Actions for **arm64** (Raspberry Pi 4/5) and publis
 ```bash
 mkdir spotify-downloader && cd spotify-downloader
 curl -O https://raw.githubusercontent.com/johnnyjack123/Spotify-Downloader/main/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/johnnyjack123/Spotify-Downloader/main/.env.example
 mkdir data
-nano .env          # SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, MUSIC_HOST_DIR, optional NAVIDROME_*
+nano .env          # SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, OUTPUT_DIR, optional NAVIDROME_*
 docker compose up -d
 ```
 
