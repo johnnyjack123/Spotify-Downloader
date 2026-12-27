@@ -93,6 +93,26 @@ CREATE TABLE IF NOT EXISTS cd_imports (
     analysis TEXT,
     job_id INTEGER
 );
+-- Latest result of the library check per track, see app.library_check.
+CREATE TABLE IF NOT EXISTS match_checks (
+    track_id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    reason TEXT,
+    old_url TEXT,
+    old_info TEXT,
+    new_url TEXT,
+    new_info TEXT,
+    confidence REAL,
+    via TEXT,
+    checked_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS match_rejections (
+    track_id TEXT NOT NULL,
+    youtube_url TEXT NOT NULL,
+    info TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (track_id, youtube_url)
+);
 """
 
 _EXTRA_TRACK_COLUMNS = {

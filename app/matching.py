@@ -89,6 +89,10 @@ def parse_title(title: str) -> Title:
     return Title(normalize(base) or normalize(title), frozenset(kinds), frozenset(remix_words))
 
 
+def _numbers(title: Title) -> list[str]:
+    return re.findall(r"\d+", title.base)
+
+
 def _title_similarity(a: Title, b: Title) -> float:
     if a.base == b.base:
         return 1.0
@@ -145,6 +149,26 @@ def is_isrc_hit(result: dict, track: dict) -> bool:
     if {"instrumental", "acapella", "cover"} & (wanted.kinds ^ found.kinds):
         return False
     return _title_similarity(wanted, found) >= MIN_TITLE_SIM and _artist_score(track, result) > 0
+
+
+def same_recording(a: dict, b: dict) -> bool:
+    """Whether two YouTube Music results are one recording, possibly on different releases.
+
+    YouTube Music does not expose the ISRC, so title, version, artist and
+    length all have to agree; if in doubt the answer is no.
+    """
+    gap = abs(a["duration_seconds"] - b["duration_seconds"]) if a.get("duration_seconds") and b.get("duration_seconds") else None
+    if gap is None or gap > DURATION_TOLERANCE_S:
+        return False
+    title_a, title_b = parse_title(a.get("title") or ""), parse_title(b.get("title") or "")
+    # "Interlude 1" and "Interlude 2" are nearly identical strings but different songs.
+    if _title_similarity(title_a, title_b) < MIN_TITLE_SIM or _numbers(title_a) != _numbers(title_b):
+        return False
+    if not _same_version({"album": album_name(a)}, title_a, album_name(b), title_b):
+        return False
+    if a.get("isExplicit") is not None and b.get("isExplicit") is not None and a["isExplicit"] != b["isExplicit"]:
+        return False
+    return _artist_score({"artist": ",".join(x.get("name") or "" for x in a.get("artists") or [])}, b) > 0
 
 
 def score(result: dict, track: dict) -> float:

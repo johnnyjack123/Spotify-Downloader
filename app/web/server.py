@@ -16,7 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from .. import auth, cd_import, config, db, explorer, library, pipeline, scheduler, services, settings, spotify_client
+from .. import (auth, cd_import, config, db, explorer, library, library_check, pipeline, scheduler, services, settings,
+                spotify_client)
 from ..jobs import LOG_FORMAT, manager
 from ..tagging import image_mime
 
@@ -41,6 +42,8 @@ def _register_jobs():
     manager.register("retry_track", lambda ctx, p: asdict(pipeline.retry_track(p["spotify_id"], ctx)))
     manager.register("cd_import", lambda ctx, p: cd_import.apply(
         p["import_id"], {int(k): v for k, v in p["decisions"].items()}, ctx))
+    manager.register(library_check.CHECK_JOB, lambda ctx, p: library_check.check(ctx))
+    manager.register(library_check.RELOAD_JOB, lambda ctx, p: library_check.reload(p["picks"], ctx))
     manager.on_finished(lambda kind, status: explorer.invalidate())
 
 
@@ -122,7 +125,8 @@ def _nav_counts() -> dict:
         issues = conn.execute("SELECT COUNT(*) FROM issues WHERE resolved = 0 AND category != 'LYRICS'").fetchone()[0]
         cleanup = conn.execute("SELECT COUNT(*) FROM tracks WHERE removal_state = 'suggested'").fetchone()[0]
         imports = conn.execute("SELECT COUNT(*) FROM cd_imports WHERE status IN ('ready', 'failed')").fetchone()[0]
-    return {"issues": issues, "cleanup": cleanup, "imports": imports}
+        check = library_check.open_count(conn)
+    return {"issues": issues, "cleanup": cleanup, "imports": imports, "check": check}
 
 
 def render(request: Request, name: str, active: str = "", **ctx):
@@ -609,6 +613,65 @@ def cleanup_delete_all(request: Request):
         services.navidrome_start_scan()
     flash(request, f"{len(ids)} Songs gelöscht.")
     return redirect("/cleanup")
+
+
+# --- library check ----------------------------------------------------------------------------------------------
+
+def _active_job(kind: str) -> int | None:
+    with db.session() as conn:
+        row = conn.execute("SELECT id FROM jobs WHERE kind = ? AND status IN ('queued', 'running') ORDER BY id LIMIT 1",
+                           (kind,)).fetchone()
+    return row["id"] if row else None
+
+
+@app.get("/check")
+def check_page(request: Request):
+    return render(request, "check.html", "check", overview=library_check.overview(),
+                  mismatches=library_check.results("mismatch"), no_match=library_check.results("no_match"),
+                  rejected=library_check.results("rejected"), check_job=_active_job(library_check.CHECK_JOB),
+                  reload_job=_active_job(library_check.RELOAD_JOB))
+
+
+@app.post("/check/start")
+def check_start(request: Request):
+    job_id = manager.submit(library_check.CHECK_JOB, "Songs von YouTube")
+    return redirect(f"/jobs/{job_id}")
+
+
+async def _picks(request: Request) -> list[tuple[str, str]]:
+    # One checkbox per track; Starlette's default limit of 1000 fields is too low for "select all".
+    form = await request.form(max_fields=100_000)
+    return [(track_id, url) for track_id, _, url in (str(p).partition("|") for p in form.getlist("pick")) if url]
+
+
+@app.post("/check/reload")
+async def check_reload(request: Request):
+    picks = await _picks(request)
+    if not picks:
+        flash(request, "Es ist kein Song ausgewählt.", "error")
+        return redirect("/check")
+    title = "1 bestätigter Song" if len(picks) == 1 else f"{len(picks)} bestätigte Songs"
+    job_id = await run_in_threadpool(manager.submit, library_check.RELOAD_JOB, title, {"picks": picks})
+    return redirect(f"/jobs/{job_id}")
+
+
+@app.post("/check/reject")
+async def check_reject(request: Request):
+    picks = await _picks(request)
+    if not picks:
+        flash(request, "Es ist kein Song ausgewählt.", "error")
+        return redirect("/check")
+    count = await run_in_threadpool(library_check.reject, picks)
+    flash(request, f"{count} Vorschläge abgelehnt. Sie werden nicht erneut gemeldet." if count != 1
+          else "Vorschlag abgelehnt. Er wird nicht erneut gemeldet.")
+    return redirect("/check")
+
+
+@app.post("/check/{track_id}/restore")
+def check_restore(request: Request, track_id: str):
+    library_check.restore(track_id)
+    flash(request, "Ablehnung zurückgenommen.")
+    return redirect("/check")
 
 
 # --- settings & spotify -----------------------------------------------------------------------------------------

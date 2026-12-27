@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Bibliothek prüfen{% endblock %}
+{% set REASONS = {'different': 'Andere Aufnahme', 'video': 'Musikvideo oder Upload', 'gone': 'Alter Link nicht mehr verfügbar',
+                  'no_link': 'Kein alter Link gespeichert'} %}
+{% set REASON_HINTS = {'different': 'Titel, Version, Interpret oder Länge weichen ab.',
+                       'video': 'Kann Intro, Schnitte oder Geräusche enthalten; neu ist die Album-Aufnahme.',
+                       'gone': 'Die Aufnahme lässt sich nicht mehr vergleichen. Bitte anhören.',
+                       'no_link': 'Die Aufnahme lässt sich nicht vergleichen. Bitte anhören.'} %}
+{% set VIA = {'isrc': 'ISRC', 'search': 'Suche', 'album': 'Album', 'video': 'Video'} %}
+
+{% macro video(url, info) -%}
+  {% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ info.title if info else url }}</a>{% else %}<span class="muted">–</span>{% endif %}
+  {% if info %}<div class="muted small">{{ info.artists | map(attribute='name') | join(', ') }}{% if info.album %} · {{ info.album }}{% endif %} · {{ info.duration_seconds | duration }}</div>{% endif %}
+{%- endmacro %}
+
+{% macro song(t) -%}
+  <strong>{{ t.title }}</strong><div class="muted small">{{ t.artist }} · {{ t.album }} · {{ t.duration_s | duration }}</div>
+{%- endmacro %}
+
+{% macro play(t) -%}
+  <button type="button" class="play" data-src="/media?path={{ t.file_path | urlencode }}" title="Vorhandene Datei abspielen" aria-label="Vorhandene Datei von {{ t.title }} abspielen">▶</button>
+{%- endmacro %}
+
+{% block content %}
+<h1>Bibliothek prüfen</h1>
+
+<section class="card">
+  <div class="row-between">
+    <div class="grow">
+      <p>Sucht jeden von YouTube geladenen Song noch einmal und meldet, wenn die vorhandene Datei wahrscheinlich eine andere Aufnahme ist.
+        CD-Songs und Songs mit eigenem YouTube-Link werden übersprungen. Ohne deine Bestätigung wird nichts geändert.</p>
+      <p class="muted small">{{ overview.checked }} von {{ overview.total }} Songs geprüft{% if overview.last %}, zuletzt {{ overview.last | dt }}{% endif %}.
+        Während der Prüfung warten andere Aufträge. Nach einem Abbruch macht der nächste Lauf dort weiter.</p>
+    </div>
+    {% if check_job %}
+      <a class="button" href="/jobs/{{ check_job }}">Prüfung läuft – Fortschritt ansehen</a>
+    {% else %}
+      <form method="post" action="/check/start"><button type="submit" class="primary" {{ 'disabled' if not overview.total }}>Prüfung starten</button></form>
+    {% endif %}
+  </div>
+</section>
+
+{% if reload_job %}
+<div class="flash ok">Bestätigte Songs werden gerade neu geladen und verschwinden danach aus der Liste. <a href="/jobs/{{ reload_job }}">Fortschritt ansehen</a></div>
+{% endif %}
+
+<form method="post" action="/check/reload" id="check-form">
+<section class="card">
+  <h2>Abweichungen{% if mismatches %} ({{ mismatches | length }}){% endif %}</h2>
+  {% if mismatches %}
+  <p class="muted small">Die alte Datei wird erst ersetzt, wenn der neue Download geklappt hat. Abgelehnte Vorschläge werden nicht erneut gemeldet.</p>
+  <label class="check hidden"><input type="checkbox" id="check-all"> Alle auswählen</label>
+  <table class="table check-table">
+    <thead><tr><th></th><th>Song</th><th>Bisher</th><th>Neu</th><th>Grund</th></tr></thead>
+    <tbody>
+    {% for t in mismatches %}
+      <tr>
+        <td><input type="checkbox" name="pick" value="{{ t.track_id }}|{{ t.new_url }}" aria-label="{{ t.artist }} – {{ t.title }} auswählen"></td>
+        <td>{{ song(t) }}</td>
+        <td data-label="Bisher"><div class="with-play">{{ play(t) }}<div>{{ video(t.old_url, t.old_info) }}</div></div></td>
+        <td data-label="Neu">{{ video(t.new_url, t.new_info) }}
+          <span class="badge {{ 'cd' if t.confidence >= 0.8 else 'warn' }}" title="Sicherheit des neuen Treffers">{{ VIA.get(t.via, t.via) }} {{ (t.confidence * 100) | round | int }}%</span></td>
+        <td data-label="Grund" class="small">{{ REASONS.get(t.reason, t.reason) }}<div class="muted">{{ REASON_HINTS.get(t.reason, '') }}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions sticky-actions on-card">
+    <button type="submit" class="primary" data-label="Ausgewählte neu laden">Ausgewählte neu laden</button>
+    <button type="submit" formaction="/check/reject" data-label="Ausgewählte ablehnen">Ausgewählte ablehnen</button>
+  </div>
+  {% else %}
+    <p class="muted">{{ 'Keine offenen Abweichungen.' if overview.checked else 'Noch nicht geprüft.' }}</p>
+  {% endif %}
+</section>
+</form>
+
+{% if no_match %}
+<section class="card">
+  <h2>Ohne passenden Treffer ({{ no_match | length }})</h2>
+  <p class="muted small">Auf YouTube Music wurde diese Aufnahme nicht gefunden. Die vorhandene Datei bleibt, wie sie ist.</p>
+  <table class="table check-table">
+    <thead><tr><th></th><th>Song</th><th>Bisher</th></tr></thead>
+    <tbody>
+    {% for t in no_match %}
+      <tr><td>{{ play(t) }}</td><td>{{ song(t) }}</td><td data-label="Bisher">{{ video(t.old_url, none) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if rejected %}
+<details class="card">
+  <summary>Abgelehnte Vorschläge ({{ rejected | length }})</summary>
+  <table class="table check-table">
+    <thead><tr><th></th><th>Song</th><th>Bisher</th><th>Abgelehnt</th><th></th></tr></thead>
+    <tbody>
+    {% for t in rejected %}
+      <tr><td>{{ play(t) }}</td><td>{{ song(t) }}</td><td data-label="Bisher">{{ video(t.old_url, t.old_info) }}</td>
+        <td data-label="Abgelehnt">{{ video(t.new_url, t.new_info) }}</td>
+        <td class="actions"><form method="post" action="/check/{{ t.track_id | urlencode }}/restore"><button type="submit" class="subtle">Ablehnung zurücknehmen</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endif %}
+<div class="player hidden" id="player-bar"><audio id="player" controls preload="none"></audio></div>
+{% endblock %}

@@ -29,6 +29,7 @@ Ein kleiner Server mit Weboberfläche (läuft in Docker, z. B. auf einem Raspber
 - **Speicherformat für CDs** wählbar: Opus 192 kbit/s (Standard, ≈ 1/5 von FLAC, klanglich praktisch nicht unterscheidbar), MP3 V0 oder FLAC
 - **Genaue Zuordnung:** Suche per ISRC, sonst über Titel, Interpret, Länge und Album. Andere Versionen (Live, Remix, Cover, Karaoke …) werden abgelehnt und als Problem gemeldet statt falsch geladen
 - **Probleme-Seite:** unsichere oder fehlgeschlagene YouTube-Treffer per Link korrigieren
+- **Bibliothek prüfen:** gleicht alle von YouTube geladenen Songs neu ab und listet falsche Aufnahmen mit altem und neuem Link auf. Neu geladen wird nur, was du bestätigst; abgelehnte Vorschläge werden nicht erneut gemeldet. CD-Songs und Songs mit eigenem YouTube-Link bleiben unberührt
 - **Aufräumen:** Songs, die auf Spotify aus einem Abo entfernt wurden, werden zum Löschen vorgeschlagen (nie automatisch; CD-Songs nie)
 - **Navidrome:** neue Liked Songs werden in Spotify-Reihenfolge favorisiert, nach Änderungen wird ein Scan angestoßen
 
@@ -124,6 +125,7 @@ A small server with a web UI (runs in Docker, e.g. on a Raspberry Pi) that mirro
 - **CD storage format:** Opus 192 kbit/s (default, about 1/5 of FLAC and practically transparent), MP3 V0 or FLAC
 - **Accurate matching:** lookup by ISRC, otherwise by title, artist, duration and album. Other versions (live, remix, cover, karaoke, ...) are rejected and reported as an issue instead of being downloaded
 - **Issues page:** fix uncertain or failed YouTube matches with a link
+- **Library check:** matches all tracks downloaded from YouTube again and lists wrong recordings with their old and new link. Only what you confirm is downloaded again, and declined suggestions are not reported twice. CD tracks and tracks with your own YouTube link are left alone
 - **Cleanup:** tracks removed from a subscribed source on Spotify are offered for deletion (never automatic, never CD tracks)
 - **Navidrome:** new Liked Songs are starred in Spotify order, and a scan is triggered after changes
 

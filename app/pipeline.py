@@ -156,7 +156,7 @@ def reorganize(conn, row, track: dict) -> str:
 
 # --- per-track processing ---------------------------------------------------------
 
-class _CoverCache:
+class CoverCache:
     def __init__(self):
         self._data: dict[str, bytes | None] = {}
 
@@ -197,23 +197,36 @@ def _handle_existing(row, matched_by: str, track: dict, opts: dict, stats: SyncS
     return row["spotify_id"]
 
 
-def _download(track: dict, previous, override_url: str | None, source_label: str, opts: dict,
-              stats: SyncStats, covers: _CoverCache) -> str | None:
+def download_track(track: dict, previous, chosen: youtube.Match | None, source_label: str, opts: dict,
+                   stats: SyncStats, covers: CoverCache) -> str | None:
+    """Download a track and record it in the library.
+
+    Args:
+        track: Pipeline track dict.
+        previous: Library row to replace. Its file stays untouched until the
+            new one is completely downloaded.
+        chosen: Video picked or confirmed by the user; ``None`` searches for one.
+
+    Returns:
+        The library id, or ``None`` on failure (reported as an issue).
+    """
     fmt = opts["output_format"]
     rel = library.track_rel_path(track, fmt)
+    if previous is not None and rel != previous["file_path"] and library.abs_path(rel).exists():
+        # Like reorganize(): the path is taken by another track, so stay where the old file is.
+        rel = Path(previous["file_path"]).with_suffix(f".{fmt}").as_posix()
     dest = library.abs_path(rel)
 
-    if override_url:
-        url, confidence, via = override_url, 1.0, "override"
-    else:
+    match = chosen
+    if match is None:
         match = youtube.find(track)
         if match is None:
             _issue(track, "DOWNLOAD", "This recording was not found on YouTube Music, only other songs or versions "
                                       "at best (and no override)")
             stats.failed += 1
             return None
-        url, confidence, via = match.url, match.confidence, match.via
-    uncertain = confidence < opts["match_warn_threshold"]
+    url, confidence, via = match.url, match.confidence, match.via
+    uncertain = chosen is None and confidence < opts["match_warn_threshold"]
     if uncertain:
         _issue(track, "MATCH_UNCERTAIN", f"Confidence only {confidence:.2f}, please check: {url}")
 
@@ -223,7 +236,7 @@ def _download(track: dict, previous, override_url: str | None, source_label: str
         stats.failed += 1
         return None
     if old_path and old_path != dest:
-        library.remove_with_sidecars(old_path)
+        library.remove_with_sidecars(old_path, replaced_by=dest)
         library.prune_dirs(old_path.parent)
 
     plain_lyrics = None
@@ -265,7 +278,7 @@ def process_tracks(tracks: list[dict], source_label: str, reporter: Reporter) ->
     opts = settings.all_settings()
     with db.session() as conn:
         overrides = {r["spotify_id"]: r["youtube_url"] for r in conn.execute("SELECT * FROM overrides")}
-    stats, entries, covers = SyncStats(), [], _CoverCache()
+    stats, entries, covers = SyncStats(), [], CoverCache()
     reporter.set_total(len(tracks))
 
     for track in tracks:
@@ -289,7 +302,8 @@ def process_tracks(tracks: list[dict], source_label: str, reporter: Reporter) ->
             else:
                 if redownload:
                     log.info(f"Override for '{label}' - downloading again.")
-                lib_id = _download(track, row if redownload else None, override_url, source_label, opts, stats, covers)
+                chosen = youtube.Match(override_url, 1.0, "override") if override_url else None
+                lib_id = download_track(track, row if redownload else None, chosen, source_label, opts, stats, covers)
             if lib_id:
                 entries.append((lib_id, track.get("added_at")))
         except JobCancelled:
@@ -486,5 +500,7 @@ def delete_track(track_id: str):
         library.remove_with_sidecars(path)
         library.prune_dirs(path.parent)
         conn.execute("DELETE FROM source_tracks WHERE track_id = ?", (track_id,))
+        conn.execute("DELETE FROM match_checks WHERE track_id = ?", (track_id,))
+        conn.execute("DELETE FROM match_rejections WHERE track_id = ?", (track_id,))
         conn.execute("DELETE FROM tracks WHERE spotify_id = ?", (track_id,))
     log.info(f"Deleted {row['file_path']}")

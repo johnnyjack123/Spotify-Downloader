@@ -19,4 +19,7 @@
 {% if job.kind == 'cd_import' and job.status == 'done' %}
   <p><a class="button" href="/library">Zur Bibliothek</a> <a class="button" href="/cd">Nächste CD importieren</a></p>
 {% endif %}
+{% if job.kind in ('check_library', 'reload_matches') %}
+  <p><a class="button" href="/check">Zu den Ergebnissen</a></p>
+{% endif %}
 {% endblock %}

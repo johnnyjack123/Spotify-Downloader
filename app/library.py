@@ -71,8 +71,10 @@ def place_file(src: Path, dest: Path):
     os.replace(staging, dest)
 
 
-def remove_with_sidecars(path: Path):
-    for p in (path, *(path.with_suffix(ext) for ext in _SIDECAR_EXTS)):
+def remove_with_sidecars(path: Path, replaced_by: Path | None = None):
+    """Delete an audio file and its lyrics, unless the lyrics now belong to ``replaced_by``."""
+    shared = replaced_by is not None and replaced_by.with_suffix("") == path.with_suffix("")
+    for p in (path, *(() if shared else (path.with_suffix(ext) for ext in _SIDECAR_EXTS))):
         try:
             p.unlink(missing_ok=True)
         except OSError as e:

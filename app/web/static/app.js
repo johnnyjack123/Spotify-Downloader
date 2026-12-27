@@ -176,6 +176,35 @@ function initPlayer() {
   });
 }
 
+function initCheckSelection() {
+  const form = document.getElementById('check-form');
+  const all = document.getElementById('check-all');
+  if (!form || !all) {
+    return;
+  }
+  const boxes = [...form.querySelectorAll('input[name="pick"]')];
+  const update = () => {
+    const selected = boxes.filter((box) => box.checked).length;
+    all.checked = selected === boxes.length;
+    all.indeterminate = selected > 0 && selected < boxes.length;
+    form.querySelectorAll('button[data-label]').forEach((button) => {
+      button.disabled = !selected;
+      button.textContent = selected ? `${button.dataset.label} (${selected})` : button.dataset.label;
+    });
+  };
+  all.closest('label').classList.remove('hidden');
+  all.addEventListener('change', () => {
+    boxes.forEach((box) => {
+      box.checked = all.checked;
+    });
+    update();
+  });
+  boxes.forEach((box) => box.addEventListener('change', update));
+  // The browser restores ticked boxes on back navigation only after this script ran.
+  window.addEventListener('pageshow', update);
+  update();
+}
+
 function initPlaylistLoader() {
   const button = document.getElementById('load-playlists');
   const target = document.getElementById('playlists');
@@ -418,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initJobPage();
   initTreeFilter();
   initPlayer();
+  initCheckSelection();
   initPlaylistLoader();
   initCdUpload();
   initCdMapping();

@@ -226,3 +226,19 @@ button:hover, .button:hover { border-color: var(--accent); color: var(--text); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .steps li { margin-bottom: .6rem; }
+
+/* library check */
+.check-table td { overflow-wrap: anywhere; }
+.with-play { display: flex; gap: .5rem; align-items: flex-start; }
+.sticky-actions.on-card { background: var(--surface); }
+/* Keeps the buttons above the fixed player bar while a file is playing. */
+body:has(.player:not(.hidden)) .sticky-actions.on-card { bottom: 5rem; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+details.card > summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 800px) {
+  .check-table thead { display: none; }
+  .check-table tr { display: block; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+  .check-table tr:last-child { border-bottom: 0; }
+  .check-table td { display: block; border-bottom: 0; padding: .2rem 0; }
+  .check-table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: .8rem; }
+}

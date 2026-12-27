@@ -10,14 +10,17 @@
   {%- if stats.get('youtube') %}<span class="badge yt">YT {{ stats['youtube'] }}</span>{% endif -%}
 {%- endmacro %}
 
-{% set JOB_KINDS = {'sync_source': 'Abgleich', 'sync_all': 'Alle Abos', 'retry_track': 'Neu laden', 'cd_import': 'CD-Import'} %}
+{% set JOB_KINDS = {'sync_source': 'Abgleich', 'sync_all': 'Alle Abos', 'retry_track': 'Neu laden', 'cd_import': 'CD-Import',
+                   'check_library': 'Bibliothek prüfen', 'reload_matches': 'Neu laden'} %}
 {% set JOB_STATUS = {'queued': 'Wartet', 'running': 'Läuft', 'done': 'Fertig', 'failed': 'Fehler',
                      'cancelled': 'Abgebrochen', 'interrupted': 'Unterbrochen'} %}
 {% set SUMMARY_LABELS = {'new': 'neu', 'skipped': 'vorhanden', 'failed': 'fehlgeschlagen', 'invalid': 'ungültig',
                          'backfilled': 'Metadaten ergänzt', 'moved': 'neu einsortiert', 'overridden': 'per Override',
                          'starred': 'favorisiert', 'removal_suggested': 'zum Löschen vorgeschlagen',
                          'imported': 'importiert', 'replaced': 'YouTube ersetzt', 'replaced_cd': 'CD ersetzt',
-                         'bonus': 'ohne Spotify'} %}
+                         'bonus': 'ohne Spotify', 'checked': 'geprüft', 'mismatch': 'Abweichungen',
+                         'no_match': 'ohne Treffer', 'rejected': 'bereits abgelehnt', 'unchecked': 'nicht prüfbar',
+                         'reloaded': 'ersetzt', 'outdated': 'nicht mehr aktuell'} %}
 {% set ISSUE_LABELS = {'DOWNLOAD': 'Download fehlgeschlagen', 'MATCH_UNCERTAIN': 'Unsicherer Treffer',
                        'LYRICS': 'Lyrics', 'INVALID_METADATA': 'Ungültige Metadaten', 'ERROR': 'Fehler',
                        'BACKFILL_SKIPPED': 'Metadaten'} %}
